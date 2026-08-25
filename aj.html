@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Car Racing Game</title>
+
+<style>
+    * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+    }
+
+    body {
+        font-family: Arial, sans-serif;
+        background: #111;
+        color: white;
+        text-align: center;
+        overflow: hidden;
+    }
+
+    h1 {
+        margin: 15px 0;
+        color: #00ffcc;
+    }
+
+    #gameArea {
+        position: relative;
+        width: 400px;
+        height: 600px;
+        margin: auto;
+        overflow: hidden;
+        background: #555;
+        border-left: 8px solid #fff;
+        border-right: 8px solid #fff;
+    }
+
+    /* Road */
+    #road {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        background: #333;
+    }
+
+    /* Road lane lines */
+    .line {
+        position: absolute;
+        width: 10px;
+        height: 80px;
+        background: white;
+        left: 50%;
+        transform: translateX(-50%);
+    }
+
+    /* Player car */
+    #player {
+        position: absolute;
+        width: 55px;
+        height: 100px;
+        background: red;
+        bottom: 30px;
+        left: 170px;
+        border-radius: 12px;
+        box-shadow: 0 0 10px black;
+    }
+
+    #player::before {
+        content: "";
+        position: absolute;
+        width: 35px;
+        height: 35px;
+        background: #87ceeb;
+        top: 15px;
+        left: 10px;
+        border-radius: 5px;
+    }
+
+    #player::after {
+        content: "";
+        position: absolute;
+        width: 35px;
+        height: 25px;
+        background: #222;
+        bottom: 15px;
+        left: 10px;
+        border-radius: 5px;
+    }
+
+    /* Enemy cars */
+    .enemy {
+        position: absolute;
+        width: 55px;
+        height: 100px;
+        border-radius: 12px;
+        box-shadow: 0 0 10px black;
+    }
+
+    .enemy::before {
+        content: "";
+        position: absolute;
+        width: 35px;
+        height: 35px;
+        background: #87ceeb;
+        top: 15px;
+        left: 10px;
+        border-radius: 5px;
+    }
+
+    /* Dashboard */
+    #dashboard {
+        width: 400px;
+        margin: 10px auto;
+        display: flex;
+        justify-content: space-between;
+        font-size: 20px;
+        font-weight: bold;
+    }
+
+    #gameOver {
+        display: none;
+        position: absolute;
+        z-index: 10;
+        top: 200px;
+        width: 100%;
+        background: rgba(0,0,0,0.85);
+        padding: 30px 0;
+    }
+
+    #gameOver h2 {
+        color: red;
+        font-size: 40px;
+    }
+
+    button {
+        margin-top: 20px;
+        padding: 12px 25px;
+        border: none;
+        border-radius: 8px;
+        background: #00ffcc;
+        color: black;
+        font-size: 18px;
+        font-weight: bold;
+        cursor: pointer;
+    }
+
+    button:hover {
+        background: white;
+    }
+
+    /* Mobile controls */
+    #controls {
+        margin-top: 15px;
+    }
+
+    #controls button {
+        margin: 5px;
+        width: 70px;
+        height: 55px;
+        font-size: 25px;
+    }
+
+</style>
+</head>
+
+<body>
+
+<h1>🏎️ CAR RACING GAME</h1>
+
+<div id="dashboard">
+    <div>Score: <span id="score">0</span></div>
+    <div>❤️ Lives: <span id="lives">3</span></div>
+</div>
+
+<div id="gameArea">
+
+    <div id="road"></div>
+
+    <div id="player"></div>
+
+    <div id="gameOver">
+        <h2>GAME OVER</h2>
+        <p>Your Score: <span id="finalScore">0</span></p>
+        <button onclick="restartGame()">RESTART</button>
+    </div>
+
+</div>
+
+<div id="controls">
+    <button onclick="moveLeft()">⬅️</button>
+    <button onclick="moveRight()">➡️</button>
+</div>
+
+<script>
+
+const gameArea = document.getElementById("gameArea");
+const player = document.getElementById("player");
+
+const scoreText = document.getElementById("score");
+const livesText = document.getElementById("lives");
+const gameOverScreen = document.getElementById("gameOver");
+const finalScore = document.getElementById("finalScore");
+
+let playerX = 170;
+let score = 0;
+let lives = 3;
+
+let gameRunning = true;
+let roadSpeed = 5;
+
+/* -------------------------
+   ROAD LINES
+------------------------- */
+
+let lines = [];
+
+for (let i = 0; i < 7; i++) {
+
+    let line = document.createElement("div");
+
+    line.classList.add("line");
+
+    line.style.top = (i * 100) + "px";
+
+    gameArea.appendChild(line);
+
+    lines.push(line);
+}
+
+/* -------------------------
+   PLAYER MOVEMENT
+------------------------- */
+
+function moveLeft() {
+
+    if (!gameRunning) return;
+
+    playerX -= 30;
+
+    if (playerX < 5) {
+        playerX = 5;
+    }
+
+    player.style.left = playerX + "px";
+}
+
+function moveRight() {
+
+    if (!gameRunning) return;
+
+    playerX += 30;
+
+    if (playerX > 340) {
+        playerX = 340;
+    }
+
+    player.style.left = playerX + "px";
+}
+
+/* Keyboard controls */
+
+document.addEventListener("keydown", function(event) {
+
+    if (event.key === "ArrowLeft") {
+        moveLeft();
+    }
+
+    if (event.key === "ArrowRight") {
+        moveRight();
+    }
+
+});
+
+/* -------------------------
+   CREATE ENEMY CAR
+------------------------- */
+
+function createEnemy() {
+
+    if (!gameRunning) return;
+
+    let enemy = document.createElement("div");
+
+    enemy.classList.add("enemy");
+
+    let colors = [
+        "blue",
+        "yellow",
+        "green",
+        "purple",
+        "orange"
+    ];
+
+    enemy.style.background =
+        colors[Math.floor(Math.random() * colors.length)];
+
+    let randomX =
+        Math.floor(Math.random() * 340);
+
+    enemy.style.left = randomX + "px";
+
+    enemy.style.top = "-120px";
+
+    gameArea.appendChild(enemy);
+
+    moveEnemy(enemy);
+}
+
+/* -------------------------
+   MOVE ENEMY
+------------------------- */
+
+function moveEnemy(enemy) {
+
+    let enemyY = -120;
+
+    let timer = setInterval(function() {
+
+        if (!gameRunning) {
+            clearInterval(timer);
+            return;
+        }
+
+        enemyY += roadSpeed;
+
+        enemy.style.top = enemyY + "px";
+
+        /* Collision detection */
+
+        if (checkCollision(player, enemy)) {
+
+            clearInterval(timer);
+
+            enemy.remove();
+
+            lives--;
+
+            livesText.innerText = lives;
+
+            if (lives <= 0) {
+                endGame();
+            }
+
+            return;
+        }
+
+        /* Enemy passed player */
+
+        if (enemyY > 600) {
+
+            clearInterval(timer);
+
+            enemy.remove();
+
+            score++;
+
+            scoreText.innerText = score;
+
+            /* Increase speed */
+
+            if (score % 5 === 0) {
+                roadSpeed++;
+            }
+        }
+
+    }, 20);
+}
+
+/* -------------------------
+   COLLISION
+------------------------- */
+
+function checkCollision(car1, car2) {
+
+    let r1 = car1.getBoundingClientRect();
+    let r2 = car2.getBoundingClientRect();
+
+    return !(
+        r1.bottom < r2.top ||
+        r1.top > r2.bottom ||
+        r1.right < r2.left ||
+        r1.left > r2.right
+    );
+}
+
+/* -------------------------
+   MOVING ROAD
+------------------------- */
+
+function moveRoad() {
+
+    lines.forEach(function(line) {
+
+        let top =
+            parseInt(line.style.top);
+
+        top += roadSpeed;
+
+        if (top > 600) {
+            top = -80;
+        }
+
+        line.style.top = top + "px";
+
+    });
+
+    if (gameRunning) {
+        requestAnimationFrame(moveRoad);
+    }
+}
+
+moveRoad();
+
+/* -------------------------
+   ENEMY SPAWNING
+------------------------- */
+
+setInterval(function() {
+
+    if (gameRunning) {
+        createEnemy();
+    }
+
+}, 1200);
+
+/* -------------------------
+   GAME OVER
+------------------------- */
+
+function endGame() {
+
+    gameRunning = false;
+
+    finalScore.innerText = score;
+
+    gameOverScreen.style.display = "block";
+}
+
+/* -------------------------
+   RESTART GAME
+------------------------- */
+
+function restartGame() {
+
+    location.reload();
+
+}
+
+</script>
+
+</body>
+</html>
